@@ -30,7 +30,9 @@ trait Workspace
         $items = new RecursiveDirectoryIterator($this->workspace, FilesystemIterator::SKIP_DOTS);
         foreach (new RecursiveIteratorIterator($items, RecursiveIteratorIterator::CHILD_FIRST) as $item) {
             /** @var \SplFileInfo $item */
-            $item->isDir() && !$item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+            $path = $item->getPathname();
+            // Windows removes a link to a folder with rmdir().
+            $item->isDir() && (!$item->isLink() || PHP_OS_FAMILY === 'Windows') ? rmdir($path) : unlink($path);
         }
         rmdir($this->workspace);
         $this->workspace = null;

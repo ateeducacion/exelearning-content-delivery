@@ -23,14 +23,16 @@ foreach (['src/AssetResponse.php', 'src/PreviewArchive.php', 'LICENSE'] as $file
         throw new RuntimeException("Cannot read $file");
     }
     if ($file !== 'LICENSE') {
-        $source = str_replace(
-            "\nnamespace Exelearning\\ContentDelivery;\n",
-            "\nnamespace $prefix\\ContentDelivery;\n",
+        // A Windows checkout may have CRLF line endings.
+        $source = preg_replace(
+            '/^namespace Exelearning\\\\ContentDelivery;(?=\r?$)/m',
+            "namespace $prefix\\ContentDelivery;",
             $source,
+            -1,
             $replacements
         );
         // Any other mention of the library namespace would load or name the shared copy.
-        if ($replacements !== 1 || str_contains($source, 'Exelearning\\')) {
+        if ($source === null || $replacements !== 1 || str_contains($source, 'Exelearning\\')) {
             throw new RuntimeException("Unexpected namespace in $file");
         }
     }
