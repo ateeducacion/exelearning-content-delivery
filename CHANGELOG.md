@@ -21,3 +21,4 @@ The pilot was published as `ateeducacion/exelearning-content-delivery`, namespac
 - Case folding of paths depended on the locale before PHP 8.2.
 - An archive whose declared sizes did not match its data raised a PHP warning while reading.
 - A path of `PHP_MAXPATHLEN - 1` bytes passed validation but could not be written.
+- `tools/embed.php` failed on checkouts with CRLF line endings.
