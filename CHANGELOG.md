@@ -8,6 +8,7 @@ The pilot was published as `ateeducacion/exelearning-content-delivery`, namespac
 ### Changed
 
 - The entry limit counts each file and directory once, including implicit parents.
+- Hosts may keep reading existing files with a literal `?`. New ZIPs must use portable names.
 - The `allowPath` callable is also called for folders that only appear as parents of an entry.
 - The extractor rejects Windows reserved characters and device names, including `COM¹` and `LPT²`.
 - Encrypted entries and compression methods other than store and deflate are refused as `invalid_entry`.

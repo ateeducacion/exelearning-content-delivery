@@ -63,6 +63,10 @@ names and forbidden extensions there. An exception from the callable stops the e
 propagates. The extractor requires a literal `index.html` at the root and never unwraps nested
 archives. A read error never raises a PHP warning: it returns `storage`.
 
+For a read from an existing snapshot on a filesystem that supports literal question marks,
+`PreviewArchive::safePath($path, allowQuestionMark: true)` preserves that character. Resolve the
+original filename inside the authorised directory. New ZIPs always use portable names.
+
 Only publish the directory atomically on a null result. On any failure or exception discard the
 entire staging directory and retain the previous revision. Error codes are `invalid_zip`,
 `invalid_entry`, `missing_index`, `too_many_entries`, `too_large` and `storage`.

@@ -59,6 +59,15 @@ final class PreviewArchiveTest extends TestCase
         self::assertTrue(PreviewArchive::safePath($path));
     }
 
+    public function testQuestionMarksAreOnlyAllowedForExistingFiles(): void
+    {
+        self::assertTrue(PreviewArchive::safePath('media/what?.txt', true));
+        self::assertFalse(PreviewArchive::safePath('../what?.txt', true));
+        self::assertFalse(PreviewArchive::safePath('media/what*.txt', true));
+        $archive = $this->archive(['index.html' => 'ok', 'media/what?.txt' => 'old']);
+        self::assertSame('invalid_entry', $this->extract($archive, $this->target()));
+    }
+
     public function testExtractsEveryByteAtTheExactLimits(): void
     {
         $files = ['index.html' => 'ok', 'empty/' => null, 'data/a' => '', 'tema/note' => 'xyz'];

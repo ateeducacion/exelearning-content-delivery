@@ -164,11 +164,15 @@ final class PreviewArchive
      *
      * Accepts only names that are safe on Linux, macOS and Windows file systems: no absolute
      * paths, empty, dot or dot-dot segments, control or Windows reserved characters, trailing
-     * dots or spaces, or reserved device names. It does not apply any host policy.
+     * dots or spaces, or reserved device names. A host reading an old file on a compatible
+     * filesystem can allow a literal question mark. Extraction always uses the portable rules.
      */
-    public static function safePath(string $path): bool
+    public static function safePath(string $path, bool $allowQuestionMark = false): bool
     {
-        if (preg_match('/\A[^\x00-\x1f\x7f:\\\\<>"|?*]+\z/u', $path) !== 1) {
+        if (
+            (!$allowQuestionMark && str_contains($path, '?'))
+            || preg_match('/\A[^\x00-\x1f\x7f:\\\\<>"|*]+\z/u', $path) !== 1
+        ) {
             return false;
         }
         foreach (explode('/', $path) as $part) {
