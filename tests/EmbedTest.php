@@ -14,11 +14,11 @@ final class EmbedTest extends TestCase
     public function testTwoPluginCopiesWorkInOneProcess(): void
     {
         $root = $this->workspace();
-        foreach (['ExeLearningWP' => 'wp', 'ExeLearningMoodle' => 'moodle'] as $prefix => $folder) {
+        foreach (['ExeLearningWP' => 'wp', 'ExeLearningOmeka' => 'omeka'] as $prefix => $folder) {
             [$status, $output] = $this->php([dirname(__DIR__) . '/tools/embed.php', $prefix, "$root/$folder"]);
             self::assertSame([0, ''], [$status, $output]);
             self::assertSame(
-                ['AssetResponse.php', 'LICENSE', 'PreviewArchive.php'],
+                ['AssetResponse.php', 'LICENSE'],
                 array_values(array_diff((array) scandir("$root/$folder"), ['.', '..']))
             );
             self::assertFileEquals(dirname(__DIR__) . '/LICENSE', "$root/$folder/LICENSE");
@@ -29,39 +29,50 @@ final class EmbedTest extends TestCase
         <?php
         declare(strict_types=1);
         $root = __DIR__;
-        $zip = new ZipArchive();
-        $zip->open("$root/preview.zip", ZipArchive::CREATE);
-        $zip->addFromString('index.html', 'hello');
-        $zip->addFromString('a/b.txt', 'data');
-        $zip->close();
+        file_put_contents("$root/video", "abcde");
         $results = [];
-        foreach (['ExeLearningWP' => 'wp', 'ExeLearningMoodle' => 'moodle'] as $prefix => $folder) {
+        foreach (['ExeLearningWP' => 'wp', 'ExeLearningOmeka' => 'omeka'] as $prefix => $folder) {
             require "$root/$folder/AssetResponse.php";
-            require "$root/$folder/PreviewArchive.php";
             $asset = "$prefix\\ContentDelivery\\AssetResponse";
-            $archive = "$prefix\\ContentDelivery\\PreviewArchive";
-            mkdir("$root/$folder-out", 0700);
             $plan = $asset::plan(5, 'tag', 'bytes=1-3', '"a,*,b"');
             ob_start();
-            $sent = $asset::stream("$root/preview.zip", ['offset' => 0, 'length' => 2]);
+            $sent = $asset::stream("$root/video", $plan);
             $results[$prefix] = [
-                $archive::extract("$root/preview.zip", "$root/$folder-out", 9, 99, static fn($p) => $p !== 'x'),
-                file_get_contents("$root/$folder-out/a/b.txt"),
                 $plan['status'],
                 $plan['headers']['Content-Range'],
-                $sent && ob_get_clean() === 'PK',
+                $sent && ob_get_clean() === 'bcd',
             ];
         }
-        echo json_encode([$results, class_exists('Exelearning\\ContentDelivery\\PreviewArchive', false)]);
+        echo json_encode([$results, class_exists('Exelearning\\ContentDelivery\\AssetResponse', false)]);
         PHP);
 
         [$status, $output] = $this->php([$script]);
-        $expected = [null, 'data', 206, 'bytes 1-3/5', true];
+        $expected = [206, 'bytes 1-3/5', true];
         self::assertSame(0, $status, $output);
         self::assertSame(
-            [['ExeLearningWP' => $expected, 'ExeLearningMoodle' => $expected], false],
+            [['ExeLearningWP' => $expected, 'ExeLearningOmeka' => $expected], false],
             json_decode($output, true)
         );
+    }
+
+    public function testCheckIsReadOnlyAndRejectsStaleCopies(): void
+    {
+        $path = $this->workspace() . '/vendor';
+        $build = [dirname(__DIR__) . '/tools/embed.php', 'ExeLearningWP', $path];
+        $check = [...$build, '--check'];
+        self::assertSame(1, $this->php($check)[0]);
+        self::assertDirectoryDoesNotExist($path);
+        self::assertSame(0, $this->php($build)[0]);
+        self::assertSame([0, ''], $this->php($check));
+        foreach (['AssetResponse.php', 'LICENSE', 'PreviewArchive.php'] as $file) {
+            file_put_contents("$path/$file", 'obsolete');
+            [$status, $message] = $this->php($check);
+            self::assertSame(1, $status);
+            self::assertStringContainsString($file, $message);
+            self::assertSame('obsolete', file_get_contents("$path/$file"));
+            unlink("$path/$file");
+            self::assertSame(0, $this->php($build)[0]);
+        }
     }
 
     public function testRefusesBadPrefixes(): void

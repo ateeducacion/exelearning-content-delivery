@@ -4,35 +4,18 @@ declare(strict_types=1);
 
 namespace Exelearning\ContentDelivery\Tests;
 
-use Exelearning\ContentDelivery\PreviewArchive;
+use Exelearning\ContentDelivery\AssetResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use ZipArchive;
 
 /**
- * Extract every package of https://github.com/ateeducacion/elpx-test-corpus.
+ * Reconstruct each package via bounded byte ranges from https://github.com/ateeducacion/elpx-test-corpus.
  *
  * Set ELPX_TEST_CORPUS to a checkout to run these tests; without it they look for a sibling
  * checkout and are skipped when there is none.
  */
 final class CorpusTest extends TestCase
 {
-    use Workspace;
-
-    /** Packages that are not a web preview, by reason. Every other one extracts unchanged. */
-    private const REFUSED = [
-        'edge/case-collision.elpx' => 'invalid_entry',
-        'edge/legacy-elp.elp' => 'missing_index',
-        'edge/nested-package.zip' => 'missing_index',
-        'edge/wrapped-in-folder.elpx' => 'missing_index',
-        'invalid/multiple-nested-packages.zip' => 'missing_index',
-        'invalid/not-a-zip.elpx' => 'invalid_zip',
-        'invalid/truncated-zip.elpx' => 'invalid_zip',
-        'invalid/zip-slip.elpx' => 'invalid_entry',
-    ];
-
     private static function root(): ?string
     {
         $configured = getenv('ELPX_TEST_CORPUS');
@@ -46,12 +29,12 @@ final class CorpusTest extends TestCase
         return null;
     }
 
-    /** @return iterable<string, array{string, ?string}> */
+    /** @return iterable<string, array{string, string}> */
     public static function packages(): iterable
     {
         $root = self::root();
         if ($root === null) {
-            yield 'corpus not found' => ['', null];
+            yield 'corpus not found' => ['', ''];
             return;
         }
         /** @var array{cases: list<array{file: string, sha256: string}>} $index */
@@ -61,52 +44,33 @@ final class CorpusTest extends TestCase
             if (hash_file('sha256', $file) !== $case['sha256']) {
                 throw new \RuntimeException("The corpus does not match its index: {$case['file']}");
             }
-            yield $case['file'] => [$file, self::REFUSED[$case['file']] ?? null];
+            yield $case['file'] => [$file, $case['sha256']];
         }
         foreach (glob("$root/assets/*-player.zip") ?: [] as $player) {
-            yield 'assets/' . basename($player) => [$player, null];
+            yield 'assets/' . basename($player) => [$player, (string) hash_file('sha256', $player)];
         }
     }
 
     /** @dataProvider packages */
     #[DataProvider('packages')]
-    public function testExtractsThePackage(string $archive, ?string $expected): void
+    public function testRangesReconstructThePackage(string $archive, string $expected): void
     {
         if ($archive === '') {
             self::markTestSkipped('Set ELPX_TEST_CORPUS to a checkout of ateeducacion/elpx-test-corpus.');
         }
-        $directory = $this->workspace() . '/target';
-        mkdir($directory, 0700);
-
-        $result = PreviewArchive::extract($archive, $directory, 100000, 1 << 30, static fn(): bool => true);
-        self::assertSame($expected, $result);
-        self::assertSame(['target'], array_values(array_diff((array) scandir($this->workspace()), ['.', '..'])));
-        if ($expected !== null) {
-            return;
+        $size = (int) filesize($archive);
+        $hash = hash_init('sha256');
+        for ($offset = 0; $offset < $size; $offset += 65536) {
+            $end = $offset + 65535;
+            $plan = AssetResponse::plan($size, $expected, "bytes=$offset-$end", null, '"' . $expected . '"');
+            self::assertSame(206, $plan['status']);
+            ob_start();
+            $sent = AssetResponse::stream($archive, $plan);
+            $bytes = (string) ob_get_clean();
+            self::assertTrue($sent);
+            self::assertSame(min(65536, $size - $offset), strlen($bytes));
+            hash_update($hash, $bytes);
         }
-
-        $zip = new ZipArchive();
-        self::assertTrue($zip->open($archive, ZipArchive::RDONLY));
-        $files = [];
-        for ($i = 0; $i < $zip->numFiles; ++$i) {
-            $name = (string) $zip->getNameIndex($i);
-            if (!str_ends_with($name, '/')) {
-                $files[$name] = hash('sha256', (string) $zip->getFromIndex($i));
-            }
-        }
-        $zip->close();
-
-        $extracted = [];
-        $items = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($directory, RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-        foreach ($items as $item) {
-            /** @var \SplFileInfo $item */
-            $name = str_replace('\\', '/', substr($item->getPathname(), strlen($directory) + 1));
-            $extracted[$name] = (string) hash_file('sha256', $item->getPathname());
-        }
-        ksort($files, SORT_STRING);
-        ksort($extracted, SORT_STRING);
-        self::assertSame($files, $extracted);
+        self::assertSame($expected, hash_final($hash));
     }
 }

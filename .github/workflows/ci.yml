@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The packages the extractor must accept or refuse: https://github.com/ateeducacion/elpx-test-corpus
+  # Check byte-range reconstruction against the pinned corpus at https://github.com/ateeducacion/elpx-test-corpus
   CORPUS_REF: 952df876b53313c8db23c2fe8a13e7734aded752
 
 jobs:
