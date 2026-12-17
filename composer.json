@@ -1,0 +1,18 @@
+{
+    "name": "ateeducacion/exelearning-content-delivery",
+    "description": "Bounded preview ZIP extraction and single-range HTTP responses for eXeLearning hosts.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": ">=8.0",
+        "ext-zip": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "AteEducacion\\ContentDelivery\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "@php -d memory_limit=32M tests/run.php"
+    }
+}
