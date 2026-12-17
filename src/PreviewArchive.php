@@ -95,12 +95,9 @@ final class PreviewArchive
             $target = $directory . '/' . $name;
             $folder = str_ends_with($name, '/');
             $parent = $folder ? $target : dirname($target);
-            // The staging directory is private and was empty, so only a broken host fails here.
-            // @codeCoverageIgnoreStart
             if (!is_dir($parent) && !@mkdir($parent, 0700, true)) {
                 return 'storage';
             }
-            // @codeCoverageIgnoreEnd
             if (!$folder && !self::copy($zip, $name, $target, $size, $crc)) {
                 return 'storage';
             }
@@ -188,14 +185,8 @@ final class PreviewArchive
     private static function copy(ZipArchive $zip, string $name, string $target, int $remaining, int $crc): bool
     {
         $in = $zip->getStream($name);
-        $out = $in === false ? false : @fopen($target, 'xb');
-        if ($out === false) {
-            // @codeCoverageIgnoreStart the entry is plain and the staging directory private and empty
-            if ($in !== false) {
-                fclose($in);
-            }
+        if ($in === false || ($out = @fopen($target, 'xb')) === false) {
             return false;
-            // @codeCoverageIgnoreEnd
         }
         try {
             $hash = hash_init('crc32b');

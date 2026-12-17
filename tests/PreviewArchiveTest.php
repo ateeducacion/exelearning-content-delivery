@@ -64,6 +64,9 @@ final class PreviewArchiveTest extends TestCase
         $files = ['index.html' => 'ok', 'empty/' => null, 'data/a' => '', 'tema/note' => 'xyz'];
         $directory = $this->target();
         self::assertNull(PreviewArchive::extract($this->archive($files), $directory, 6, 5, self::allowAll()));
+        if (PHP_OS_FAMILY !== 'Windows') {
+            self::assertSame(0, fileperms("$directory/empty") & 0077);
+        }
         self::assertSame(
             ['data' => true, 'data/a' => '', 'empty' => true, 'index.html' => 'ok', 'tema' => true,
                 'tema/note' => 'xyz'],
@@ -94,7 +97,7 @@ final class PreviewArchiveTest extends TestCase
 
     public function testImplicitFoldersCountOnceAgainstTheEntryLimit(): void
     {
-        $archive = $this->archive(['index.html' => 'ok', 'a/b/c' => 'c', 'a/b/d' => 'd', 'a/' => null]);
+        $archive = $this->archive(['index.html' => 'ok', 'a/b/c' => 'c', 'a/' => null, 'a/b/d' => 'd']);
         $target = $this->target();
         self::assertSame('too_many_entries', $this->extract($archive, $target, 4));
         self::assertSame([], $this->tree($target));
@@ -176,6 +179,9 @@ final class PreviewArchiveTest extends TestCase
     {
         yield 'file' => [['index.html' => 'y', 'dup-a' => 'a', 'dup-b' => 'b'], 'dup-b', 'dup-a'];
         yield 'folder' => [['index.html' => 'y', 'dir-a/' => null, 'dir-b/' => null], 'dir-b/', 'dir-a/'];
+        yield 'folder after child' => [
+            ['index.html' => 'y', 'a/note' => 'x', 'a/' => null, 'b/' => null], 'b/', 'a/',
+        ];
         yield 'index' => [['index.html' => 'y', 'indey.html' => 'z'], 'indey.html', 'index.html'];
     }
 
@@ -442,6 +448,24 @@ final class PreviewArchiveTest extends TestCase
         }
         self::assertSame('storage', PreviewArchive::extract($archive, $target, 9, 99, self::allowAll()));
         self::assertFileDoesNotExist($this->workspace() . '/real/index.html');
+    }
+
+    public function testStorageFailureDoesNotOverwriteAnOccupiedPath(): void
+    {
+        $archive = $this->archive(['index.html' => 'ok', 'assets/' => null]);
+        foreach (['index.html', 'assets'] as $name) {
+            $directory = $this->target('target-' . $name);
+            $occupied = $directory . '/' . $name;
+            // Simulate a path becoming unavailable after the empty-directory check.
+            $policy = static function (string $path) use ($name, $occupied): bool {
+                if ($path === $name) {
+                    file_put_contents($occupied, 'original');
+                }
+                return true;
+            };
+            self::assertSame('storage', PreviewArchive::extract($archive, $directory, 4, 99, $policy));
+            self::assertSame('original', file_get_contents($occupied));
+        }
     }
 
     private function extract(string $archive, string $directory, int $entries = 9): ?string
