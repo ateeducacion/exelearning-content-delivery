@@ -31,8 +31,12 @@ trait Workspace
         foreach (new RecursiveIteratorIterator($items, RecursiveIteratorIterator::CHILD_FIRST) as $item) {
             /** @var \SplFileInfo $item */
             $path = $item->getPathname();
-            // Windows removes a link to a folder with rmdir().
-            $item->isDir() && (!$item->isLink() || PHP_OS_FAMILY === 'Windows') ? rmdir($path) : unlink($path);
+            if ($item->isLink()) {
+                // Windows removes a link to a folder with rmdir() only.
+                @unlink($path) || rmdir($path);
+            } else {
+                $item->isDir() ? rmdir($path) : unlink($path);
+            }
         }
         rmdir($this->workspace);
         $this->workspace = null;
