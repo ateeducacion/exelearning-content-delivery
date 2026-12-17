@@ -287,8 +287,10 @@ final class PreviewArchiveTest extends TestCase
     public function testRejectsOtherCompressionMethods(): void
     {
         $method = null;
-        foreach ([ZipArchive::CM_BZIP2, ZipArchive::CM_XZ, ZipArchive::CM_ZSTD] as $candidate) {
-            if (ZipArchive::isCompressionMethodSupported($candidate)) {
+        foreach (['CM_BZIP2', 'CM_XZ', 'CM_ZSTD'] as $name) {
+            // Older builds of the extension lack some of these constants.
+            $candidate = defined("ZipArchive::$name") ? constant("ZipArchive::$name") : null;
+            if (is_int($candidate) && ZipArchive::isCompressionMethodSupported($candidate)) {
                 $method = $candidate;
                 break;
             }
