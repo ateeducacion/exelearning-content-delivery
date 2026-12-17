@@ -24,7 +24,11 @@ foreach (
         ],
     ] as $metric => [$covered, $total, $minimum]
 ) {
-    $percent = $total === 0 ? 100.0 : 100 * $covered / $total;
+    if ($total === 0) {
+        fwrite(STDERR, "Missing coverage data for $metric.\n");
+        exit(1);
+    }
+    $percent = 100 * $covered / $total;
     printf("%s: %.2f%% (%d/%d), minimum %.2f%%\n", $metric, $percent, $covered, $total, $minimum);
     $failed = $failed || $percent < $minimum;
 }

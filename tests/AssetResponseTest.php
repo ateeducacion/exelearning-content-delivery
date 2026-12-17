@@ -13,6 +13,13 @@ final class AssetResponseTest extends TestCase
 {
     use Workspace;
 
+    public function testHostAdaptersCanParseHeadersWithoutPlanningAResponse(): void
+    {
+        self::assertSame(['start' => 2, 'end' => 4], AssetResponse::range('bytes=2-4', 10));
+        self::assertTrue(AssetResponse::matches('W/"key"', 'key'));
+        self::assertFalse(AssetResponse::matches('"a,*,b"', 'key'));
+    }
+
     /** @return iterable<string, array{?string, int, int, int, ?string}> */
     public static function ranges(): iterable
     {

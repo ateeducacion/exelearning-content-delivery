@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli' || count($arguments) !== 3 || !preg_match('/\A[A-Za-z][A-
     exit(2);
 }
 [, $prefix, $directory] = $arguments;
-if ($prefix === 'Exelearning') {
+if (strcasecmp($prefix, 'Exelearning') === 0) {
     fwrite(STDERR, "Use a plugin prefix, not the library namespace.\n");
     exit(2);
 }
@@ -32,7 +32,7 @@ foreach (['src/AssetResponse.php', 'src/PreviewArchive.php', 'LICENSE'] as $file
             $replacements
         );
         // Any other mention of the library namespace would load or name the shared copy.
-        if ($source === null || $replacements !== 1 || str_contains($source, 'Exelearning\\')) {
+        if ($source === null || $replacements !== 1 || preg_match('/\bExelearning\\\\/i', $source) !== 0) {
             throw new RuntimeException("Unexpected namespace in $file");
         }
     }

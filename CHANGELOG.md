@@ -7,9 +7,9 @@ The pilot was published as `ateeducacion/exelearning-content-delivery`, namespac
 
 ### Changed
 
-- `AssetResponse::matches()` and `AssetResponse::range()` are private; use `AssetResponse::plan()`.
+- The entry limit counts each file and directory once, including implicit parents.
 - The `allowPath` callable is also called for folders that only appear as parents of an entry.
-- Paths with `< > " | ? *` are refused, so that every accepted package extracts on Windows too.
+- The extractor rejects Windows reserved characters and device names, including `COM¹` and `LPT²`.
 - Encrypted entries and compression methods other than store and deflate are refused as `invalid_entry`.
 - `tools/embed.php` refuses to build a copy that still names the library namespace.
 
@@ -21,4 +21,6 @@ The pilot was published as `ateeducacion/exelearning-content-delivery`, namespac
 - Case folding of paths depended on the locale before PHP 8.2.
 - An archive whose declared sizes did not match its data raised a PHP warning while reading.
 - A path of `PHP_MAXPATHLEN - 1` bytes passed validation but could not be written.
-- `tools/embed.php` failed on checkouts with CRLF line endings.
+- `tools/embed.php` handles CRLF checkouts and rejects the library prefix in any letter case.
+- PHP hosts can continue to call `AssetResponse::matches()` and `AssetResponse::range()` directly.
+- Coverage checks fail when line or branch data is missing.

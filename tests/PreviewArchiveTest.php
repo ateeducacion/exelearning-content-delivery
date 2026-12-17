@@ -23,6 +23,7 @@ final class PreviewArchiveTest extends TestCase
             [
                 '', '/file', 'a/', 'a//b', '.', '..', './a', 'a/../b', 'a/.', 'C:/c', 'a\b', 'f:stream', 'a.', 'a ',
                 'a. ', ' .', "a\0b", "a\nb", "a\x1fb", "a\x7fb", "a\xff", 'nul', 'nul.txt', 'a/COM1', 'LPT9.x',
+                'COM¹.txt', 'a/lpt²', 'LPT³.pdf',
                 'aux', 'prn', 'con.d', 'a<b', 'a>b', 'a"b', 'a|b', 'a?b', 'a*b',
             ] as $path
         ) {
@@ -43,7 +44,8 @@ final class PreviewArchiveTest extends TestCase
         foreach (
             [
                 'a', 'a/b.pdf', 'html/Tema #1.html', '100% natural.jpg', 'música/á.ogg', '.metadata', 'a/.b',
-                'a..b', 'console', 'COM0', 'com10', 'LPT', 'nul_x', 'x.nul', ' a', "a'b", 'a+b[1]&{2}',
+                'a..b', 'console', 'COM¹a', 'LPT²0',
+                'COM0', 'com10', 'LPT', 'nul_x', 'x.nul', ' a', "a'b", 'a+b[1]&{2}',
             ] as $path
         ) {
             yield $path => [$path];
@@ -61,7 +63,7 @@ final class PreviewArchiveTest extends TestCase
     {
         $files = ['index.html' => 'ok', 'empty/' => null, 'data/a' => '', 'tema/note' => 'xyz'];
         $directory = $this->target();
-        self::assertNull(PreviewArchive::extract($this->archive($files), $directory, 4, 5, self::allowAll()));
+        self::assertNull(PreviewArchive::extract($this->archive($files), $directory, 6, 5, self::allowAll()));
         self::assertSame(
             ['data' => true, 'data/a' => '', 'empty' => true, 'index.html' => 'ok', 'tema' => true,
                 'tema/note' => 'xyz'],
@@ -83,8 +85,20 @@ final class PreviewArchiveTest extends TestCase
     public function testOneEntryOverTheLimit(): void
     {
         $archive = $this->archive(['index.html' => 'ok', 'a' => 'b']);
-        self::assertSame('too_many_entries', $this->extract($archive, $this->target(), 1));
+        $policy = static function (): bool {
+            self::fail('Check the ZIP entry count before calling the host.');
+        };
+        self::assertSame('too_many_entries', PreviewArchive::extract($archive, $this->target(), 1, 99, $policy));
         self::assertSame([], $this->tree($this->workspace() . '/target'));
+    }
+
+    public function testImplicitFoldersCountOnceAgainstTheEntryLimit(): void
+    {
+        $archive = $this->archive(['index.html' => 'ok', 'a/b/c' => 'c', 'a/b/d' => 'd', 'a/' => null]);
+        $target = $this->target();
+        self::assertSame('too_many_entries', $this->extract($archive, $target, 4));
+        self::assertSame([], $this->tree($target));
+        self::assertNull($this->extract($archive, $target, 5));
     }
 
     public function testOneByteOverTheLimit(): void

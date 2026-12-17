@@ -16,7 +16,9 @@ trait Workspace
     private function workspace(): string
     {
         if ($this->workspace === null) {
-            $this->workspace = sys_get_temp_dir() . '/content-delivery-' . bin2hex(random_bytes(8));
+            // Measure actual path lengths even when the temporary root is a symlink on macOS.
+            $root = realpath(sys_get_temp_dir()) ?: sys_get_temp_dir();
+            $this->workspace = $root . '/content-delivery-' . bin2hex(random_bytes(8));
             mkdir($this->workspace, 0700);
         }
         return $this->workspace;

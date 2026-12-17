@@ -66,7 +66,7 @@ final class EmbedTest extends TestCase
 
     public function testRefusesBadPrefixes(): void
     {
-        foreach (['', '1x', 'a-b', 'Exelearning'] as $prefix) {
+        foreach (['', '1x', 'a-b', 'Exelearning', 'eXeLearning', 'EXELEARNING'] as $prefix) {
             [$status] = $this->php([dirname(__DIR__) . '/tools/embed.php', $prefix, $this->workspace() . '/out']);
             self::assertSame(2, $status, $prefix);
         }

@@ -70,6 +70,10 @@ final class PreviewArchive
             ) {
                 return 'invalid_entry';
             }
+            // ZIP files may omit directories that the extractor still has to create.
+            if (count($nodes) > $maxEntries) {
+                return 'too_many_entries';
+            }
             $listed = $zip->getExternalAttributesIndex($i, $system, $attributes);
             /** @var int $attributes */
             $type = ($attributes >> 16) & 0170000;
@@ -173,7 +177,7 @@ final class PreviewArchive
         foreach (explode('/', $path) as $part) {
             if (
                 $part === '' || rtrim($part, '. ') !== $part
-                || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|\z)/i', $part) === 1
+                || preg_match('/\A(?:CON|PRN|AUX|NUL|(?:COM|LPT)[1-9¹²³])(?:\.|\z)/iu', $part) === 1
             ) {
                 return false;
             }

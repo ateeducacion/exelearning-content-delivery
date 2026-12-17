@@ -36,9 +36,10 @@ $error = PreviewArchive::extract($uploadedZip, $stagingDirectory, $maxEntries, $
 ```
 
 Create a new, empty, private directory outside the web root for each upload. Keep exclusive
-control of it throughout the operation. The limit on entries includes directories. The byte
-limit covers the sum of uncompressed file sizes. The extractor checks actual bytes and CRC
-during streaming. CRC detects corruption and does not authenticate a package.
+control of it throughout the operation. The entry limit counts each file and directory once,
+including parent directories omitted from the ZIP. The byte limit covers the sum of uncompressed
+file sizes. The extractor checks actual bytes and CRC during streaming. CRC detects corruption
+and does not authenticate a package.
 
 ### Security contract
 
@@ -47,7 +48,8 @@ Before it writes anything, the extractor checks every entry and refuses the arch
 
 - a path that is not portable to Linux, macOS and Windows: absolute, empty, `.` or `..`
   segments, control characters, any of `\ : < > " | ? *`, a trailing dot or space, or a
-  reserved device name such as `NUL` or `COM1`;
+  [reserved device name](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)
+  such as `NUL`, `COM1` or `LPT²`;
 - two paths that differ only in ASCII case, including parent folders (`Assets/a` and `assets/b`);
 - a file and a folder with the same path, in either order;
 - a Unix symlink, device or other special file, an encrypted entry, or a compression method
@@ -82,9 +84,13 @@ if (!AssetResponse::stream($file, $plan)) {
 }
 ```
 
-Use null for absent request headers. `If-None-Match` follows RFC 9110: a comma inside a quoted
-tag does not split the list, `*` matches only on its own and a malformed list never matches. Supply an unquoted, strong token that changes when
-the representation changes, such as a SHA-256 digest. The response supports one byte range,
+Moodle and WordPress can also call `AssetResponse::range($range, $size)` and
+`AssetResponse::matches($ifNoneMatch, $revisionToken)` independently.
+
+Use null for absent request headers. With `If-None-Match`, a comma inside a quoted tag does
+not split the list, `*` matches only on its own and a malformed list never matches. Supply an
+unquoted, strong token that changes when the representation changes, such as a SHA-256
+digest. The response supports one byte range,
 including suffixes. An unsatisfiable range yields 416. Invalid or multipart ranges fall back
 to the full representation. Only an exact strong [If-Range](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5)
 tag permits a partial response when that header is present. HEAD, 304 and 416 send no body.
@@ -106,8 +112,9 @@ composer mutation   # needs Xdebug: Infection, every mutant killed or justified
 
 The library runs on PHP 8.0 to 8.5, and CI runs lint and the tests on each of them on Linux,
 and on 8.0 and 8.5 on Windows. PHPStan, PHPCS, coverage and Infection run on the newest PHP.
-`composer cs-fix` applies PSR-12 fixes. The mutants Infection may leave alive are listed with
-the reason in `infection.json5`; any other survivor fails CI.
+`composer cs-fix` applies PSR-12 fixes. Infection reports the exclusions in
+`infection.json5` as ignored. Each exclusion targets a specific statement and mutator. Any
+other survivor fails CI.
 
 The tests also extract every package of [elpx-test-corpus](https://github.com/ateeducacion/elpx-test-corpus)
 and compare the files byte for byte. Clone it next to this checkout or set `ELPX_TEST_CORPUS`

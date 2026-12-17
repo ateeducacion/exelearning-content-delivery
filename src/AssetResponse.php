@@ -78,7 +78,7 @@ final class AssetResponse
     }
 
     /** Weak comparison against a list of entity tags; a malformed list never matches. */
-    private static function matches(?string $ifNoneMatch, string $etag): bool
+    public static function matches(?string $ifNoneMatch, string $etag): bool
     {
         if ($ifNoneMatch === null) {
             return false;
@@ -96,7 +96,7 @@ final class AssetResponse
     }
 
     /** @return array{start:int,end:int}|'unsatisfiable'|null Invalid or multipart requests use the full asset. */
-    private static function range(?string $range, int $size): array|string|null
+    public static function range(?string $range, int $size): array|string|null
     {
         if ($range === null || !preg_match('/\Abytes=([0-9]*)-([0-9]*)\z/i', trim($range), $parts)) {
             return null;
