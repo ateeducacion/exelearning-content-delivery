@@ -1,12 +1,19 @@
 <?php
+
 declare(strict_types=1);
 
 // Distributions ship only the two runtime classes and their license, isolated from other plugins.
-if (PHP_SAPI !== 'cli' || $argc !== 3 || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $argv[1])) {
+/** @var list<string> $arguments */
+$arguments = $_SERVER['argv'] ?? [];
+if (PHP_SAPI !== 'cli' || count($arguments) !== 3 || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $arguments[1])) {
     fwrite(STDERR, "Usage: php tools/embed.php PluginPrefix output-directory\n");
     exit(2);
 }
-[, $prefix, $directory] = $argv;
+[, $prefix, $directory] = $arguments;
+if ($prefix === 'Exelearning') {
+    fwrite(STDERR, "Use a plugin prefix, not the library namespace.\n");
+    exit(2);
+}
 if (!is_dir($directory) && !mkdir($directory, 0755, true)) {
     throw new RuntimeException("Cannot create $directory");
 }
@@ -16,8 +23,14 @@ foreach (['src/AssetResponse.php', 'src/PreviewArchive.php', 'LICENSE'] as $file
         throw new RuntimeException("Cannot read $file");
     }
     if ($file !== 'LICENSE') {
-        $source = str_replace('namespace AteEducacion\\', "namespace $prefix\\", $source, $replacements);
-        if ($replacements !== 1) {
+        $source = str_replace(
+            "\nnamespace Exelearning\\ContentDelivery;\n",
+            "\nnamespace $prefix\\ContentDelivery;\n",
+            $source,
+            $replacements
+        );
+        // Any other mention of the library namespace would load or name the shared copy.
+        if ($replacements !== 1 || str_contains($source, 'Exelearning\\')) {
             throw new RuntimeException("Unexpected namespace in $file");
         }
     }

@@ -1,0 +1,48 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"]
+    },
+    "timeout": 60,
+    "logs": {
+        "text": "build/infection.log",
+        "summary": "build/infection-summary.log",
+        "github": true
+    },
+    // Every surviving mutant must be killed by a test or listed below with the reason it is
+    // equivalent. None of them may touch a validation or limit.
+    "minMsi": 100,
+    "minCoveredMsi": 100,
+    "mutators": {
+        "@default": true,
+        // Closing the archive and the streams in finally releases handles early. PHP frees them
+        // when the call returns too, so no test on Linux can observe the difference; the order
+        // matters on Windows, where an open handle blocks deleting the staging directory.
+        "UnwrapFinally": {
+            "ignore": [
+                "Exelearning\\ContentDelivery\\PreviewArchive::extract",
+                "Exelearning\\ContentDelivery\\PreviewArchive::copy"
+            ]
+        },
+        "MethodCallRemoval": {
+            "ignore": ["Exelearning\\ContentDelivery\\PreviewArchive::extract"]
+        },
+        // The range bounds are digit strings: PHP compares and subtracts them as numbers with or
+        // without the cast, which only keeps the types explicit for PHPStan.
+        "CastInt": {
+            "ignore": ["Exelearning\\ContentDelivery\\AssetResponse::range"]
+        },
+        // The read size and the one-byte end-of-data probe change how the bytes are fetched, not
+        // which bytes are written or accepted.
+        "IncrementInteger": {
+            "ignore": ["Exelearning\\ContentDelivery\\PreviewArchive::copy"]
+        },
+        "DecrementInteger": {
+            "ignore": ["Exelearning\\ContentDelivery\\PreviewArchive::copy"]
+        },
+        // The initial false is only returned when PHP cannot open php://output.
+        "FalseValue": {
+            "ignore": ["Exelearning\\ContentDelivery\\AssetResponse::stream"]
+        }
+    }
+}
