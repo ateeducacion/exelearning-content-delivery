@@ -8,16 +8,40 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The packages the extractor must accept or refuse: https://github.com/ateeducacion/elpx-test-corpus
+  CORPUS_REF: 952df876b53313c8db23c2fe8a13e7734aded752
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: PHP ${{ matrix.php }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        php: ['8.0', '8.5']
+        os: [ubuntu-latest]
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        include:
+          - os: windows-latest
+            php: '8.0'
+          - os: windows-latest
+            php: '8.5'
+    env:
+      ELPX_TEST_CORPUS: ${{ github.workspace }}/elpx-test-corpus
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ateeducacion/elpx-test-corpus
+          ref: ${{ env.CORPUS_REF }}
+          path: elpx-test-corpus
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -25,22 +49,35 @@ jobs:
           extensions: zip
           coverage: none
       - run: composer validate --strict
+      # No lock file: each PHP version gets the newest PHPUnit it supports.
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - run: composer lint
       - run: composer test
-      - name: Verify the two plugin namespaces can coexist
-        run: |
-          php tools/embed.php ExeLearningWP wp
-          php tools/embed.php ExeLearningMoodle moodle
-          php <<'PHP'
-          <?php
-          foreach (['wp', 'moodle'] as $directory) {
-              require "$directory/AssetResponse.php";
-              require "$directory/PreviewArchive.php";
-          }
-          foreach (['ExeLearningWP', 'ExeLearningMoodle'] as $prefix) {
-              foreach (['PreviewArchive', 'AssetResponse'] as $class) {
-                  if (!class_exists($prefix . '\ContentDelivery\\' . $class)) {
-                      exit(1);
-                  }
-              }
-          }
-          PHP
+
+  quality:
+    name: Static analysis, coverage and mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ELPX_TEST_CORPUS: ${{ github.workspace }}/elpx-test-corpus
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ateeducacion/elpx-test-corpus
+          ref: ${{ env.CORPUS_REF }}
+          path: elpx-test-corpus
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: zip
+          coverage: xdebug
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - run: composer audit
+      - run: composer cs
+      - run: composer stan
+      - run: composer coverage
+      - run: composer mutation

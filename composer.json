@@ -1,18 +1,63 @@
 {
-    "name": "ateeducacion/exelearning-content-delivery",
+    "name": "exelearning/content-delivery",
     "description": "Bounded preview ZIP extraction and single-range HTTP responses for eXeLearning hosts.",
     "type": "library",
+    "keywords": [
+        "exelearning",
+        "zip",
+        "http-range",
+        "preview"
+    ],
+    "homepage": "https://github.com/ateeducacion/exelearning-content-delivery",
     "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Área de Tecnología Educativa (ATE), Gobierno de Canarias",
+            "homepage": "https://github.com/ateeducacion"
+        }
+    ],
     "require": {
         "php": ">=8.0",
         "ext-zip": "*"
     },
+    "require-dev": {
+        "infection/infection": ">=0.26.14 <1.0",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.5 || ^12.0",
+        "squizlabs/php_codesniffer": "^3.13 || ^4.0"
+    },
     "autoload": {
         "psr-4": {
-            "AteEducacion\\ContentDelivery\\": "src/"
+            "Exelearning\\ContentDelivery\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Exelearning\\ContentDelivery\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "infection/extension-installer": true
         }
     },
     "scripts": {
-        "test": "@php -d memory_limit=32M tests/run.php"
+        "lint": "@php tools/lint.php",
+        "cs": "phpcs",
+        "cs-fix": "phpcbf",
+        "stan": "phpstan analyse --no-progress --memory-limit=1G",
+        "test": "@php -d memory_limit=64M vendor/bin/phpunit",
+        "coverage": [
+            "@php -d memory_limit=-1 -d xdebug.mode=coverage vendor/bin/phpunit --coverage-filter src --path-coverage --coverage-php build/coverage.php --coverage-text",
+            "@php tools/coverage-check.php build/coverage.php 100 90"
+        ],
+        "mutation": "@php -d memory_limit=-1 vendor/bin/infection --threads=max --show-mutations --no-progress",
+        "check": [
+            "@lint",
+            "@cs",
+            "@stan",
+            "@test"
+        ]
     }
 }

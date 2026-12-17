@@ -1,0 +1,51 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"]
+    },
+    "timeout": 60,
+    "logs": {
+        "text": "build/infection.log",
+        "summary": "build/infection-summary.log",
+        "github": true
+    },
+    // Every surviving mutant must be killed by a test or listed below with the reason it is
+    // equivalent. None of them may touch a validation or limit.
+    "minMsi": 100,
+    "minCoveredMsi": 100,
+    "mutators": {
+        "@default": true,
+        // Closing the archive and the streams in finally releases handles early. PHP frees them
+        // when the call returns too, so no test on Linux can observe the difference; the order
+        // matters on Windows, where an open handle blocks deleting the staging directory.
+        "UnwrapFinally": {
+            "ignoreSourceCodeByRegex": ["\\Q$zip->close();\\E", "\\Qfclose($out);\\E"]
+        },
+        "MethodCallRemoval": {
+            "ignoreSourceCodeByRegex": ["\\Q$zip->close();\\E"]
+        },
+        // The range bounds are digit strings: PHP compares and subtracts them as numbers with or
+        // without the cast, which only keeps the types explicit for PHPStan.
+        "CastInt": {
+            "ignoreSourceCodeByRegex": [
+                "\\Q$start = max(0, $size - (int) $to);\\E",
+                "\\Qif ($to !== '' && (int) $to < $start) {\\E"
+            ]
+        },
+        // The read size and the one-byte end-of-data probe change how the bytes are fetched, not
+        // which bytes are written or accepted.
+        "IncrementInteger": {
+            "ignoreSourceCodeByRegex": [
+                "\\Q$block = @fread($in, min($remaining, 65536));\\E",
+                "\\Q&& @fread($in, 1) === '' && feof($in) && fflush($out);\\E"
+            ]
+        },
+        "DecrementInteger": {
+            "ignoreSourceCodeByRegex": ["\\Q$block = @fread($in, min($remaining, 65536));\\E"]
+        },
+        // The initial false is only returned when PHP cannot open php://output.
+        "FalseValue": {
+            "ignoreSourceCodeByRegex": ["\\Q$sent = false;\\E"]
+        }
+    }
+}

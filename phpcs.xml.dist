@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<ruleset name="content-delivery">
+    <description>PSR-12, independent of WordPress and Moodle coding styles.</description>
+    <file>src</file>
+    <file>tests</file>
+    <file>tools</file>
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+    <rule ref="PSR12"/>
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="120"/>
+            <property name="absoluteLineLimit" value="120"/>
+        </properties>
+    </rule>
+</ruleset>
