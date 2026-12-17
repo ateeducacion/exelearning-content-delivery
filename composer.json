@@ -43,7 +43,7 @@
         }
     },
     "scripts": {
-        "lint": "@php -r \"foreach (array_merge(glob('src/*.php'), glob('tests/*.php'), glob('tools/*.php')) as \\$f) { passthru(PHP_BINARY . ' -l ' . escapeshellarg(\\$f), \\$c); if (\\$c) exit(1); }\"",
+        "lint": "@php tools/lint.php",
         "cs": "phpcs",
         "cs-fix": "phpcbf",
         "stan": "phpstan analyse --no-progress --memory-limit=1G",
