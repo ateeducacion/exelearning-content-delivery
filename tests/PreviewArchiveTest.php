@@ -335,13 +335,14 @@ final class PreviewArchiveTest extends TestCase
             => substr(str_repeat(str_repeat('a', 199) . '/', 40), 0, $length - 1) . 'b';
 
         $fits = $name($room - 1);
+        $entries = 2 + substr_count($fits, '/'); // index.html, the test file and its parents.
         self::assertSame(PHP_MAXPATHLEN - 2, strlen("$directory/$fits"));
         // Windows file systems allow shorter paths than PHP; there the write fails as storage.
         if (PHP_OS_FAMILY !== 'Windows') {
             self::assertNull(PreviewArchive::extract(
                 $this->archive(['index.html' => 'y', $fits => 'x']),
                 $directory,
-                9,
+                $entries,
                 99,
                 self::allowAll()
             ));
@@ -350,7 +351,7 @@ final class PreviewArchiveTest extends TestCase
         self::assertSame('invalid_entry', PreviewArchive::extract(
             $this->archive(['index.html' => 'y', $name($room) => 'x']),
             $this->target('second'), // as long as 'target'
-            9,
+            $entries,
             99,
             self::allowAll()
         ));
