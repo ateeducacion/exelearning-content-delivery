@@ -1,0 +1,46 @@
+name: Check content delivery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        php: ['8.0', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: zip
+          coverage: none
+      - run: composer validate --strict
+      - run: composer test
+      - name: Verify the two plugin namespaces can coexist
+        run: |
+          php tools/embed.php ExeLearningWP wp
+          php tools/embed.php ExeLearningMoodle moodle
+          php <<'PHP'
+          <?php
+          foreach (['wp', 'moodle'] as $directory) {
+              require "$directory/AssetResponse.php";
+              require "$directory/PreviewArchive.php";
+          }
+          foreach (['ExeLearningWP', 'ExeLearningMoodle'] as $prefix) {
+              foreach (['PreviewArchive', 'AssetResponse'] as $class) {
+                  if (!class_exists($prefix . '\ContentDelivery\\' . $class)) {
+                      exit(1);
+                  }
+              }
+          }
+          PHP
