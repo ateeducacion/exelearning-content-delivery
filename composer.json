@@ -1,12 +1,11 @@
 {
     "name": "exelearning/content-delivery",
-    "description": "Bounded preview ZIP extraction and single-range HTTP responses for eXeLearning hosts.",
+    "description": "Conditional HTTP responses and byte-range streaming for eXeLearning assets.",
     "type": "library",
     "keywords": [
         "exelearning",
-        "zip",
         "http-range",
-        "preview"
+        "streaming"
     ],
     "homepage": "https://github.com/ateeducacion/exelearning-content-delivery",
     "license": "GPL-3.0-or-later",
@@ -17,8 +16,7 @@
         }
     ],
     "require": {
-        "php": ">=8.0",
-        "ext-zip": "*"
+        "php": ">=8.0"
     },
     "require-dev": {
         "infection/infection": ">=0.26.14 <1.0",
