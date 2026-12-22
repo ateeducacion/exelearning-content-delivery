@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Check byte-range reconstruction against the pinned corpus at https://github.com/ateeducacion/elpx-test-corpus
-  CORPUS_REF: 952df876b53313c8db23c2fe8a13e7734aded752
+  CORPUS_REF: e6d8fda51fae1c804091058743dcd60d91324143
 
 jobs:
   test:
